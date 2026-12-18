@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "A user vehicle or traveler taxi reference profile with factory and calibrated fuel efficiency.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "year": { "type": "integer", "description": "Vehicle model year." },
+        "make": { "type": "string", "description": "Vehicle manufacturer." },
+        "model": { "type": "string", "description": "Vehicle model name." },
+        "trim": { "type": "string", "description": "Trim or powertrain descriptor." },
+        "nickname": { "type": "string", "description": "Optional user-defined nickname for the vehicle." },
+        "vehicleRole": { "type": "string", "enum": ["PERSONAL", "TAXI_REFERENCE"], "description": "Personal car or traveler taxi reference." },
+        "fuelType": { "type": "string", "enum": ["REGULAR", "MID_GRADE", "PREMIUM", "DIESEL", "HYBRID"], "description": "Fuel grade or powertrain class." },
+        "factoryCityLPer100Km": { "type": "number", "description": "Factory city fuel consumption in L/100km." },
+        "factoryHwyLPer100Km": { "type": "number", "description": "Factory highway fuel consumption in L/100km." },
+        "factoryCombinedLPer100Km": { "type": "number", "description": "Factory combined fuel consumption in L/100km." },
+        "calibratedLPer100Km": { "type": "number", "description": "Adaptive calibrated combined consumption in L/100km." },
+        "idleBurnLPerHour": { "type": "number", "description": "Estimated engine idle burn in litres per hour." },
+        "lastOdometerKm": { "type": "number", "description": "Last observed odometer reading in km." },
+        "primary": { "type": "boolean", "description": "Whether this vehicle is currently selected as primary." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "year", "make", "model", "trim", "vehicleRole", "fuelType",
+        "factoryCityLPer100Km", "factoryHwyLPer100Km", "factoryCombinedLPer100Km",
+        "calibratedLPer100Km", "idleBurnLPerHour", "lastOdometerKm", "primary",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "TripRecord": {
+      "title": "TripRecord",
+      "description": "Completed live GPS trip record with distance, idle wait time, fuel used, and local cost.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "vehicleId": { "type": "string", "description": "Associated vehicle document ID." },
+        "vehicleLabel": { "type": "string", "description": "Human-readable vehicle label at trip time." },
+        "originLabel": { "type": "string", "description": "Trip origin label." },
+        "destinationLabel": { "type": "string", "description": "Trip destination label." },
+        "distanceKm": { "type": "number", "description": "Actual distance driven in km." },
+        "durationSeconds": { "type": "integer", "description": "Total elapsed duration in seconds." },
+        "idleSeconds": { "type": "integer", "description": "Traffic/stop-light idle dwell time in seconds." },
+        "fuelUsedLitres": { "type": "number", "description": "Total estimated fuel burned in litres." },
+        "idleFuelLitres": { "type": "number", "description": "Fuel burned while idling in litres." },
+        "fuelPricePerLitreLocal": { "type": "number", "description": "Fuel unit price per litre in trip currency." },
+        "currencyCode": { "type": "string", "description": "ISO currency code such as CAD or USD." },
+        "totalCostLocal": { "type": "number", "description": "Total calculated trip fuel cost in local currency." },
+        "effectiveLPer100Km": { "type": "number", "description": "Observed trip consumption in L/100km." },
+        "plannedRouteLabel": { "type": "string", "description": "Optional selected pre-trip route label." },
+        "estimatedDistanceKm": { "type": "number", "description": "Optional pre-trip estimated distance in km." },
+        "estimatedDurationSeconds": { "type": "integer", "description": "Optional pre-trip estimated driving time in seconds." },
+        "estimatedCostLocal": { "type": "number", "description": "Optional pre-trip estimated fuel cost in local currency." },
+        "tripNumber": { "type": "integer", "description": "Sequential per-user trip number." },
+        "schemaVersion": { "type": "integer", "description": "Trip record schema version for forward-compatible migrations." },
+        "routePointsEncoded": { "type": "string", "description": "Compact encoded lat,lon polyline string of the route driven." },
+        "createdAtEpochMs": { "type": "integer", "description": "Client-recorded epoch milliseconds when the trip finished." },
+        "startedAtEpochMs": { "type": "integer", "description": "Phone clock epoch milliseconds when the trip started." },
+        "endedAtEpochMs": { "type": "integer", "description": "Phone clock epoch milliseconds when the trip ended." },
+        "plannedDepartureEpochMs": { "type": "integer", "description": "Optional user-selected planned departure epoch milliseconds." },
+        "plannedArrivalEpochMs": { "type": "integer", "description": "Optional user-selected planned or target arrival epoch milliseconds." },
+        "failSafeNote": { "type": "string", "description": "Audit note describing GPS dropout road-route recovery or A->B back-test verification." },
+        "wasFailSafeAdjusted": { "type": "boolean", "description": "True if GPS dropout fail-safe, phone clock sync, or A->B back-test adjusted the trip." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "vehicleId", "vehicleLabel", "originLabel", "destinationLabel",
+        "distanceKm", "durationSeconds", "idleSeconds", "fuelUsedLitres", "idleFuelLitres",
+        "fuelPricePerLitreLocal", "currencyCode", "totalCostLocal", "effectiveLPer100Km",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "FillUpCalibration": {
+      "title": "FillUpCalibration",
+      "description": "Odometer and gas receipt calibration entry used to refine vehicle efficiency and learn station brand preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "vehicleId": { "type": "string", "description": "Associated vehicle document ID." },
+        "odometerKm": { "type": "number", "description": "Odometer reading in km." },
+        "litres": { "type": "number", "description": "Volume of fuel pumped in litres." },
+        "pricePerLitreLocal": { "type": "number", "description": "Price per litre in local currency." },
+        "currencyCode": { "type": "string", "description": "ISO currency code." },
+        "totalPaidLocal": { "type": "number", "description": "Total receipt amount in local currency." },
+        "stationName": { "type": "string", "description": "Raw station name from receipt or user." },
+        "normalizedStationBrand": { "type": "string", "description": "Canonical gas station brand name." },
+        "computedLPer100Km": { "type": "number", "description": "Observed tank-to-tank efficiency in L/100km." },
+        "source": { "type": "string", "enum": ["AI_PHOTO_SCAN", "MANUAL"], "description": "Entry origin." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "vehicleId", "odometerKm", "litres", "pricePerLitreLocal",
+        "currencyCode", "totalPaidLocal", "stationName", "normalizedStationBrand",
+        "computedLPer100Km", "source", "createdAt", "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "User account role, road avoidance preferences, regional unit/currency settings, and adaptive station-brand preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "accountType": { "type": "string", "enum": ["INDIVIDUAL", "BUSINESS_GROUP"], "description": "Selected Individual or Business/Group role." },
+        "regionProfileId": { "type": "string", "enum": ["CA_METRIC", "US_IMPERIAL", "GLOBAL_CUSTOM"], "description": "Active region preset." },
+        "distanceUnit": { "type": "string", "enum": ["KM", "MILES"], "description": "Display distance unit." },
+        "efficiencyUnit": { "type": "string", "enum": ["L_PER_100KM", "MPG_US", "KM_PER_L"], "description": "Display fuel efficiency unit." },
+        "fuelVolumeUnit": { "type": "string", "enum": ["LITRE", "US_GALLON"], "description": "Display fuel volume unit." },
+        "currencyCode": { "type": "string", "description": "Active ISO currency code." },
+        "currencySymbol": { "type": "string", "description": "Display currency symbol." },
+        "defaultFuelPricePerLitreLocal": { "type": "number", "description": "Active local fuel price normalized per litre." },
+        "preferredFuelGrade": { "type": "string", "enum": ["REGULAR", "MID_GRADE", "PREMIUM", "DIESEL"], "description": "Preferred fuel grade." },
+        "routePriority": { "type": "string", "enum": ["CHEAPEST", "BALANCED", "FASTEST"], "description": "Default route ranking preference." },
+        "avoidTolls": { "type": "boolean", "description": "Avoid toll roads when planning routes." },
+        "avoidHighways": { "type": "boolean", "description": "Avoid highways/motorways when planning routes." },
+        "avoidFerries": { "type": "boolean", "description": "Avoid ferry crossings when planning routes." },
+        "pinnedStationBrands": { "type": "array", "description": "User-pinned or learned favorite gas station chains." },
+        "brandFillCounts": { "type": "object", "description": "Map of normalized station brand to observed fill count." },
+        "restrictToPreferredBrands": { "type": "boolean", "description": "Filter nearby station results to preferred brands." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "regionProfileId", "distanceUnit", "efficiencyUnit", "fuelVolumeUnit",
+        "currencyCode", "currencySymbol", "defaultFuelPricePerLitreLocal", "preferredFuelGrade",
+        "routePriority", "pinnedStationBrands", "brandFillCounts", "restrictToPreferredBrands",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "SavedRoute": {
+      "title": "SavedRoute",
+      "description": "User-defined custom A -> B route preset with optional road avoidance flags.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "User-assigned label such as Home to Work." },
+        "originLabel": { "type": "string", "description": "Origin place label." },
+        "originLat": { "type": "number", "description": "Origin latitude." },
+        "originLon": { "type": "number", "description": "Origin longitude." },
+        "destinationLabel": { "type": "string", "description": "Destination place label." },
+        "destinationLat": { "type": "number", "description": "Destination latitude." },
+        "destinationLon": { "type": "number", "description": "Destination longitude." },
+        "avoidTolls": { "type": "boolean", "description": "Avoid toll roads for this route." },
+        "avoidHighways": { "type": "boolean", "description": "Avoid highways for this route." },
+        "avoidFerries": { "type": "boolean", "description": "Avoid ferries for this route." },
+        "createdAtEpochMs": { "type": "integer", "description": "Client creation epoch milliseconds." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "name", "originLabel", "originLat", "originLon",
+        "destinationLabel", "destinationLat", "destinationLon",
+        "avoidTolls", "avoidHighways", "avoidFerries", "createdAt", "updatedAt"
+      ]
+    },
+    "FuelReceipt": {
+      "title": "FuelReceipt",
+      "description": "Scanned or manually entered gas receipt storing the actual fill-up fuel unit rate and optional date range applied to trip history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "stationName": { "type": "string", "description": "Station name parsed from receipt or entered by user." },
+        "normalizedStationBrand": { "type": "string", "description": "Canonical gas station brand name." },
+        "pricePerLitreLocal": { "type": "number", "description": "Normalized fuel price per litre in local currency." },
+        "displayUnitPrice": { "type": "number", "description": "Fuel unit price in user's regional unit (per L or per US gallon)." },
+        "volumeUnit": { "type": "string", "enum": ["LITRE", "US_GALLON"], "description": "Volume unit shown on the receipt." },
+        "fuelVolumeLitres": { "type": "number", "description": "Optional fuel volume pumped normalized in litres." },
+        "totalPaidLocal": { "type": "number", "description": "Optional total paid amount on the receipt." },
+        "currencyCode": { "type": "string", "description": "ISO currency code such as CAD or USD." },
+        "receiptDateEpochMs": { "type": "integer", "description": "Epoch milliseconds of the fill-up receipt date." },
+        "appliedFromEpochMs": { "type": "integer", "description": "Start of last date range applied to trip history." },
+        "appliedToEpochMs": { "type": "integer", "description": "End of last date range applied to trip history." },
+        "appliedTripCount": { "type": "integer", "description": "Number of trips updated when this receipt was applied." },
+        "source": { "type": "string", "enum": ["AI_PHOTO_SCAN", "MANUAL"], "description": "Receipt capture origin." },
+        "notes": { "type": "string", "description": "Optional user notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "stationName", "normalizedStationBrand", "pricePerLitreLocal",
+        "displayUnitPrice", "volumeUnit", "currencyCode", "receiptDateEpochMs",
+        "source", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "User garage vehicles and taxi reference profiles."
+    },
+    "/users/{userId}/trips/{tripId}": {
+      "schema": { "$ref": "#/entities/TripRecord" },
+      "description": "User completed live GPS trips."
+    },
+    "/users/{userId}/fillups/{fillupId}": {
+      "schema": { "$ref": "#/entities/FillUpCalibration" },
+      "description": "User odometer and receipt calibration logs."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User account role, road preferences, regional unit/currency settings, and learned brand preferences."
+    },
+    "/users/{userId}/saved_routes/{routeId}": {
+      "schema": { "$ref": "#/entities/SavedRoute" },
+      "description": "User saved custom A -> B routes."
+    },
+    "/users/{userId}/receipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/FuelReceipt" },
+      "description": "User saved gas receipts and retroactive trip fuel rate applications."
+    }
+  }
+}

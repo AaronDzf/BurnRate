@@ -1,0 +1,6 @@
+{
+  "name": "BurnRate",
+  "description": "BurnRate — Map-first real-time and pre-trip fuel cost companion with road preferences, saved routes, scheduled trips, live navigation views, and receipt OCR.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

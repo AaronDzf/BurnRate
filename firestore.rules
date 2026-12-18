@@ -1,0 +1,351 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidVehicle(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.year is int && data.year >= 1980 && data.year <= 2035 &&
+        data.make is string && data.make.size() >= 1 && data.make.size() <= 60 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+        data.trim is string && data.trim.size() <= 100 &&
+        data.vehicleRole in ['PERSONAL', 'TAXI_REFERENCE'] &&
+        data.fuelType in ['REGULAR', 'MID_GRADE', 'PREMIUM', 'DIESEL', 'HYBRID'] &&
+        data.factoryCityLPer100Km is number && data.factoryCityLPer100Km >= 0 && data.factoryCityLPer100Km <= 50 &&
+        data.factoryHwyLPer100Km is number && data.factoryHwyLPer100Km >= 0 && data.factoryHwyLPer100Km <= 50 &&
+        data.factoryCombinedLPer100Km is number && data.factoryCombinedLPer100Km >= 0 && data.factoryCombinedLPer100Km <= 50 &&
+        data.calibratedLPer100Km is number && data.calibratedLPer100Km >= 0 && data.calibratedLPer100Km <= 50 &&
+        data.idleBurnLPerHour is number && data.idleBurnLPerHour >= 0 && data.idleBurnLPerHour <= 10 &&
+        data.lastOdometerKm is number && data.lastOdometerKm >= 0 && data.lastOdometerKm <= 2000000 &&
+        data.primary is bool &&
+        (!('nickname' in data) || (data.nickname is string && data.nickname.size() <= 50)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTrip(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.vehicleId is string && data.vehicleId.size() >= 1 && data.vehicleId.size() <= 128 &&
+        data.vehicleLabel is string && data.vehicleLabel.size() >= 1 && data.vehicleLabel.size() <= 140 &&
+        data.originLabel is string && data.originLabel.size() >= 1 && data.originLabel.size() <= 200 &&
+        data.destinationLabel is string && data.destinationLabel.size() >= 1 && data.destinationLabel.size() <= 200 &&
+        data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 50000 &&
+        data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 864000 &&
+        data.idleSeconds is int && data.idleSeconds >= 0 && data.idleSeconds <= 864000 &&
+        data.fuelUsedLitres is number && data.fuelUsedLitres >= 0 && data.fuelUsedLitres <= 5000 &&
+        data.idleFuelLitres is number && data.idleFuelLitres >= 0 && data.idleFuelLitres <= 1000 &&
+        data.fuelPricePerLitreLocal is number && data.fuelPricePerLitreLocal >= 0 && data.fuelPricePerLitreLocal <= 1000 &&
+        data.currencyCode is string && data.currencyCode.size() >= 3 && data.currencyCode.size() <= 6 &&
+        data.totalCostLocal is number && data.totalCostLocal >= 0 && data.totalCostLocal <= 1000000 &&
+        data.effectiveLPer100Km is number && data.effectiveLPer100Km >= 0 && data.effectiveLPer100Km <= 100 &&
+        (!('plannedRouteLabel' in data) || (data.plannedRouteLabel is string && data.plannedRouteLabel.size() <= 140)) &&
+        (!('estimatedDistanceKm' in data) || (data.estimatedDistanceKm is number && data.estimatedDistanceKm >= 0 && data.estimatedDistanceKm <= 50000)) &&
+        (!('estimatedDurationSeconds' in data) || (data.estimatedDurationSeconds is int && data.estimatedDurationSeconds >= 0 && data.estimatedDurationSeconds <= 864000)) &&
+        (!('estimatedCostLocal' in data) || (data.estimatedCostLocal is number && data.estimatedCostLocal >= 0 && data.estimatedCostLocal <= 1000000)) &&
+        (!('tripNumber' in data) || (data.tripNumber is int && data.tripNumber >= 0 && data.tripNumber <= 1000000)) &&
+        (!('schemaVersion' in data) || (data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 100)) &&
+        (!('routePointsEncoded' in data) || (data.routePointsEncoded is string && data.routePointsEncoded.size() <= 4000)) &&
+        (!('createdAtEpochMs' in data) || (data.createdAtEpochMs is int && data.createdAtEpochMs >= 0)) &&
+        (!('startedAtEpochMs' in data) || (data.startedAtEpochMs is int && data.startedAtEpochMs >= 0)) &&
+        (!('endedAtEpochMs' in data) || (data.endedAtEpochMs is int && data.endedAtEpochMs >= 0)) &&
+        (!('failSafeNote' in data) || (data.failSafeNote is string && data.failSafeNote.size() <= 300)) &&
+        (!('wasFailSafeAdjusted' in data) || data.wasFailSafeAdjusted is bool) &&
+        (!('plannedDepartureEpochMs' in data) || (data.plannedDepartureEpochMs is int && data.plannedDepartureEpochMs >= 0)) &&
+        (!('plannedArrivalEpochMs' in data) || (data.plannedArrivalEpochMs is int && data.plannedArrivalEpochMs >= 0)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFillUp(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.vehicleId is string && data.vehicleId.size() >= 1 && data.vehicleId.size() <= 128 &&
+        data.odometerKm is number && data.odometerKm >= 0 && data.odometerKm <= 2000000 &&
+        data.litres is number && data.litres > 0 && data.litres <= 500 &&
+        data.pricePerLitreLocal is number && data.pricePerLitreLocal >= 0 && data.pricePerLitreLocal <= 1000 &&
+        data.currencyCode is string && data.currencyCode.size() >= 3 && data.currencyCode.size() <= 6 &&
+        data.totalPaidLocal is number && data.totalPaidLocal >= 0 && data.totalPaidLocal <= 1000000 &&
+        data.stationName is string && data.stationName.size() <= 120 &&
+        data.normalizedStationBrand is string && data.normalizedStationBrand.size() <= 60 &&
+        data.computedLPer100Km is number && data.computedLPer100Km >= 0 && data.computedLPer100Km <= 60 &&
+        data.source in ['AI_PHOTO_SCAN', 'MANUAL'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        (!('accountType' in data) || data.accountType in ['INDIVIDUAL', 'BUSINESS_GROUP']) &&
+        data.regionProfileId in ['CA_METRIC', 'US_IMPERIAL', 'GLOBAL_CUSTOM'] &&
+        data.distanceUnit in ['KM', 'MILES'] &&
+        data.efficiencyUnit in ['L_PER_100KM', 'MPG_US', 'KM_PER_L'] &&
+        data.fuelVolumeUnit in ['LITRE', 'US_GALLON'] &&
+        data.currencyCode is string && data.currencyCode.size() >= 3 && data.currencyCode.size() <= 6 &&
+        data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 6 &&
+        data.defaultFuelPricePerLitreLocal is number && data.defaultFuelPricePerLitreLocal >= 0 && data.defaultFuelPricePerLitreLocal <= 1000 &&
+        data.preferredFuelGrade in ['REGULAR', 'MID_GRADE', 'PREMIUM', 'DIESEL'] &&
+        data.routePriority in ['CHEAPEST', 'BALANCED', 'FASTEST'] &&
+        (!('avoidTolls' in data) || data.avoidTolls is bool) &&
+        (!('avoidHighways' in data) || data.avoidHighways is bool) &&
+        (!('avoidFerries' in data) || data.avoidFerries is bool) &&
+        data.pinnedStationBrands is list && data.pinnedStationBrands.size() <= 15 &&
+        (data.pinnedStationBrands.size() == 0 || data.pinnedStationBrands[0] is string) &&
+        data.brandFillCounts is map && data.brandFillCounts.size() <= 30 &&
+        data.restrictToPreferredBrands is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedRoute(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.originLabel is string && data.originLabel.size() >= 1 && data.originLabel.size() <= 200 &&
+        data.originLat is number && data.originLat >= -90 && data.originLat <= 90 &&
+        data.originLon is number && data.originLon >= -180 && data.originLon <= 180 &&
+        data.destinationLabel is string && data.destinationLabel.size() >= 1 && data.destinationLabel.size() <= 200 &&
+        data.destinationLat is number && data.destinationLat >= -90 && data.destinationLat <= 90 &&
+        data.destinationLon is number && data.destinationLon >= -180 && data.destinationLon <= 180 &&
+        data.avoidTolls is bool &&
+        data.avoidHighways is bool &&
+        data.avoidFerries is bool &&
+        (!('createdAtEpochMs' in data) || (data.createdAtEpochMs is int && data.createdAtEpochMs >= 0)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReceipt(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.stationName is string && data.stationName.size() <= 120 &&
+        data.normalizedStationBrand is string && data.normalizedStationBrand.size() <= 60 &&
+        data.pricePerLitreLocal is number && data.pricePerLitreLocal > 0 && data.pricePerLitreLocal <= 1000 &&
+        data.displayUnitPrice is number && data.displayUnitPrice > 0 && data.displayUnitPrice <= 4000 &&
+        data.volumeUnit in ['LITRE', 'US_GALLON'] &&
+        (!('fuelVolumeLitres' in data) || (data.fuelVolumeLitres is number && data.fuelVolumeLitres >= 0 && data.fuelVolumeLitres <= 500)) &&
+        (!('totalPaidLocal' in data) || (data.totalPaidLocal is number && data.totalPaidLocal >= 0 && data.totalPaidLocal <= 1000000)) &&
+        data.currencyCode is string && data.currencyCode.size() >= 3 && data.currencyCode.size() <= 6 &&
+        data.receiptDateEpochMs is int && data.receiptDateEpochMs >= 0 &&
+        (!('appliedFromEpochMs' in data) || (data.appliedFromEpochMs is int && data.appliedFromEpochMs >= 0)) &&
+        (!('appliedToEpochMs' in data) || (data.appliedToEpochMs is int && data.appliedToEpochMs >= 0)) &&
+        (!('appliedTripCount' in data) || (data.appliedTripCount is int && data.appliedTripCount >= 0 && data.appliedTripCount <= 100000)) &&
+        data.source in ['AI_PHOTO_SCAN', 'MANUAL'] &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/vehicles/{vehicleId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(vehicleId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(vehicleId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'year', 'make', 'model', 'trim', 'vehicleRole', 'fuelType',
+                         'factoryCityLPer100Km', 'factoryHwyLPer100Km', 'factoryCombinedLPer100Km',
+                         'calibratedLPer100Km', 'idleBurnLPerHour', 'lastOdometerKm', 'primary',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'year', 'make', 'model', 'trim', 'nickname', 'vehicleRole', 'fuelType',
+                         'factoryCityLPer100Km', 'factoryHwyLPer100Km', 'factoryCombinedLPer100Km',
+                         'calibratedLPer100Km', 'idleBurnLPerHour', 'lastOdometerKm', 'primary',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidVehicle(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+                       isValidVehicle(incoming(), userId) &&
+                       isOwner(userId) &&
+                       isValidId(vehicleId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'nickname', 'factoryCityLPer100Km', 'factoryHwyLPer100Km', 'factoryCombinedLPer100Km',
+                         'calibratedLPer100Km', 'idleBurnLPerHour', 'lastOdometerKm', 'primary',
+                         'fuelType', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/trips/{tripId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(tripId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(tripId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'vehicleId', 'vehicleLabel', 'originLabel', 'destinationLabel',
+                         'distanceKm', 'durationSeconds', 'idleSeconds', 'fuelUsedLitres', 'idleFuelLitres',
+                         'fuelPricePerLitreLocal', 'currencyCode', 'totalCostLocal', 'effectiveLPer100Km',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'vehicleId', 'vehicleLabel', 'originLabel', 'destinationLabel',
+                         'distanceKm', 'durationSeconds', 'idleSeconds', 'fuelUsedLitres', 'idleFuelLitres',
+                         'fuelPricePerLitreLocal', 'currencyCode', 'totalCostLocal', 'effectiveLPer100Km',
+                         'plannedRouteLabel', 'estimatedDistanceKm', 'estimatedDurationSeconds', 'estimatedCostLocal',
+                         'tripNumber', 'schemaVersion', 'routePointsEncoded', 'createdAtEpochMs',
+                         'startedAtEpochMs', 'endedAtEpochMs', 'plannedDepartureEpochMs', 'plannedArrivalEpochMs',
+                         'failSafeNote', 'wasFailSafeAdjusted',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTrip(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+                       isOwner(userId) &&
+                       isValidId(tripId) &&
+                       isValidTrip(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fuelPricePerLitreLocal', 'totalCostLocal', 'currencyCode',
+                         'failSafeNote', 'wasFailSafeAdjusted', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/fillups/{fillupId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(fillupId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(fillupId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'vehicleId', 'odometerKm', 'litres', 'pricePerLitreLocal',
+                         'currencyCode', 'totalPaidLocal', 'stationName', 'normalizedStationBrand',
+                         'computedLPer100Km', 'source', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'vehicleId', 'odometerKm', 'litres', 'pricePerLitreLocal',
+                         'currencyCode', 'totalPaidLocal', 'stationName', 'normalizedStationBrand',
+                         'computedLPer100Km', 'source', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidFillUp(incoming(), userId);
+
+      allow update: if false;
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(prefId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(prefId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'regionProfileId', 'distanceUnit', 'efficiencyUnit', 'fuelVolumeUnit',
+                         'currencyCode', 'currencySymbol', 'defaultFuelPricePerLitreLocal',
+                         'preferredFuelGrade', 'routePriority', 'pinnedStationBrands',
+                         'brandFillCounts', 'restrictToPreferredBrands', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'accountType', 'regionProfileId', 'distanceUnit', 'efficiencyUnit', 'fuelVolumeUnit',
+                         'currencyCode', 'currencySymbol', 'defaultFuelPricePerLitreLocal',
+                         'preferredFuelGrade', 'routePriority', 'avoidTolls', 'avoidHighways', 'avoidFerries',
+                         'pinnedStationBrands', 'brandFillCounts', 'restrictToPreferredBrands', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPreferences(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+                       isValidPreferences(incoming(), userId) &&
+                       isOwner(userId) &&
+                       isValidId(prefId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'accountType', 'regionProfileId', 'distanceUnit', 'efficiencyUnit', 'fuelVolumeUnit',
+                         'currencyCode', 'currencySymbol', 'defaultFuelPricePerLitreLocal',
+                         'preferredFuelGrade', 'routePriority', 'avoidTolls', 'avoidHighways', 'avoidFerries',
+                         'pinnedStationBrands', 'brandFillCounts', 'restrictToPreferredBrands', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/saved_routes/{routeId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(routeId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(routeId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'originLabel', 'originLat', 'originLon',
+                         'destinationLabel', 'destinationLat', 'destinationLon',
+                         'avoidTolls', 'avoidHighways', 'avoidFerries', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'originLabel', 'originLat', 'originLon',
+                         'destinationLabel', 'destinationLat', 'destinationLon',
+                         'avoidTolls', 'avoidHighways', 'avoidFerries', 'createdAtEpochMs',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSavedRoute(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+                       isOwner(userId) &&
+                       isValidId(routeId) &&
+                       isValidSavedRoute(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'originLabel', 'originLat', 'originLon',
+                         'destinationLabel', 'destinationLat', 'destinationLon',
+                         'avoidTolls', 'avoidHighways', 'avoidFerries', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/receipts/{receiptId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(receiptId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(receiptId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'stationName', 'normalizedStationBrand',
+                         'pricePerLitreLocal', 'displayUnitPrice', 'volumeUnit',
+                         'currencyCode', 'receiptDateEpochMs', 'source',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'stationName', 'normalizedStationBrand',
+                         'pricePerLitreLocal', 'displayUnitPrice', 'volumeUnit',
+                         'fuelVolumeLitres', 'totalPaidLocal', 'currencyCode',
+                         'receiptDateEpochMs', 'appliedFromEpochMs', 'appliedToEpochMs',
+                         'appliedTripCount', 'source', 'notes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidReceipt(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+                       isOwner(userId) &&
+                       isValidId(receiptId) &&
+                       isValidReceipt(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'stationName', 'normalizedStationBrand', 'pricePerLitreLocal',
+                         'displayUnitPrice', 'volumeUnit', 'fuelVolumeLitres', 'totalPaidLocal',
+                         'receiptDateEpochMs', 'appliedFromEpochMs', 'appliedToEpochMs',
+                         'appliedTripCount', 'notes', 'updatedAt'
+                       ]);
+    }
+  }
+}
